@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "sagmans.lookie",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"title": "Lookie",
 	"description": "A liquid-glass look for Pi Roam: a blurred wallpaper behind 85% glass, OpenMono, roomier spacing and tidy composer controls. Switch it off for the classic look.",
 	"icon": "auto_awesome",

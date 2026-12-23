@@ -1,5 +1,5 @@
-// Lookie, checked without a browser: what the plugin declares, ships and writes. The page itself is checked by
-// `look.browser.test.ts` on Pi Roam's test server; these tests read the folder, so they run everywhere `npm test` does.
+// Lookie, checked without a browser: what the plugin declares, ships and writes. Its effect on Pi Roam's pages is
+// checked by `look.browser.test.ts` on the test server; these tests read the folder, so they run everywhere `npm test` does.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { it } from "node:test";
@@ -10,13 +10,22 @@ const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.ur
 /** The manifest, parsed. */
 const manifest = () => JSON.parse(read("plugin.json"));
 
-it("is Lookie, on by default, drawing only a stylesheet", () => {
+it("is Lookie, on by default, drawing its styles and a customizer page", () => {
 	assert.equal(manifest().name, "sagmans.lookie");
 	assert.equal(manifest().title, "Lookie");
 	assert.equal(manifest().icon, "auto_awesome");
 	assert.equal(manifest().default, "on");
-	assert.match(read("web.tsx"), /import "\.\/look\.css"/);
-	assert.doesNotMatch(read("web.tsx"), /contribute\(/);
+	const web = read("web.tsx");
+	assert.match(web, /import "\.\/look\.css"/);
+	assert.match(web, /useLayoutEffect\(\(\) => applySavedLook\(\), \[\]\)/);
+	assert.match(web, /pageHold\(self, LookieLookHold\)/);
+	assert.match(web, /self\.contribute\(Translations, lookieMessages\.translations\)/);
+	assert.match(web, /appView\(self, \{[^}]*id: LookieApp, title: lookieMessages\.message\("app"\)/);
+	assert.doesNotMatch(web, /self\.contribute\((PageRoot|Components)/);
+	assert.match(read("plugin.ts"), /lookiePlugin = plugin\("sagmans\.lookie"\)/);
+	for (const file of ["customize.ts", "customizer.tsx", "customizer.css"]) {
+		assert.ok(JSON.parse(read("package.json")).files.includes(file), `package.json ships ${file}`);
+	}
 });
 
 it("look.css has its six sections in order", () => {
@@ -232,6 +241,22 @@ it("names only tokens that exist, so no declaration silently falls back to its i
 		...brand.dark,
 	]);
 	const used = new Set([...read("look.css").matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? ""));
+	assert.deepEqual([...used].filter((name) => !declared.has(name)).sort(), [], "every var() names a declared token");
+});
+
+it("names only real tokens in the customizer stylesheet", () => {
+	// The customizer page may use Lookie's tokens, the brand's tokens and Elanor's own semantic tokens; nothing else.
+	const css = read("customizer.css");
+	const sources = [
+		read("look.css"),
+		css,
+		read("node_modules/@earendil-works/design-tokens/dist/pi/tokens.css"),
+		read("node_modules/@earendil-works/elanor-react/dist/elanor.min.css"),
+	];
+	const declared = new Set(
+		sources.flatMap((text) => [...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1] ?? "")),
+	);
+	const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? ""));
 	assert.deepEqual([...used].filter((name) => !declared.has(name)).sort(), [], "every var() names a declared token");
 });
 

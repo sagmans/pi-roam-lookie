@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0]
+
+### Added
+
+- A dedicated **Lookie** page (registered as a Pi Roam app view) to customize
+  the look: bundled wallpaper, solid colour, radial gradient with centre and
+  corner colours, or an uploaded image (PNG, JPEG, WebP or GIF, scaled to at
+  most 1920 px and re-encoded as JPEG under a 2,000,000-character budget),
+  plus a glass opacity slider from 50 % to 100 % (85 % by default) that
+  applies in every wallpaper mode, and Reset to default.
+- The saved look persists per browser in `localStorage`
+  (`sagmans.lookie.look`), is validated on every read (hex colours, bounded
+  raster-only data URLs, clamped opacity) and is re-applied on load and on
+  storage events from another tab.
+- Only Lookie's own custom properties (`--look-wallpaper`,
+  `--look-wallpaper-base`, `--look-ambient`, `--look-alpha-chrome`) are set
+  on the document root; the default look removes them so the bundled
+  wallpapers return.
+- The saved look is applied and its `storage` listener owned by a
+  `pageHold` layout effect, so unmounting or switching the plugin off clears
+  every inline property and listener; `localStorage.clear()` in another tab
+  is followed too.
+
+### Changed
+
+- `web.tsx` now registers the Lookie app and applies the saved look instead
+  of drawing nothing; the plugin ships `customize.ts`, `customizer.tsx` and
+  `customizer.css` alongside `look.css`.
+- README and AGENTS document the customizer page, its storage key and
+  validation rules, and the fallback behaviour with a custom wallpaper.
+
 ## [0.2.0]
 
 ### Added

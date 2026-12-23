@@ -1,6 +1,6 @@
 {
 	"name": "sagmans-pi-roam-lookie",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"private": true,
 	"description": "A liquid-glass look for Pi Roam: a blurred wallpaper behind 85% glass, OpenMono, roomier spacing and tidy composer controls. Switch it off for the classic look.",
 	"license": "MIT-NC",
@@ -8,6 +8,9 @@
 		"plugin.json",
 		"plugin.ts",
 		"web.tsx",
+		"customize.ts",
+		"customizer.tsx",
+		"customizer.css",
 		"look.css",
 		"images",
 		"fonts",
