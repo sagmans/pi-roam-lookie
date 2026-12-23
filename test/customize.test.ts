@@ -5,10 +5,13 @@ import { afterEach, describe, it } from "node:test";
 import {
 	applyLook,
 	applySavedLook,
+	type CornerColors,
 	clearLook,
+	cornerBlendOf,
 	DEFAULT_LOOK,
 	gradientOf,
 	IMAGE_MAX_CHARS,
+	LOOK_MODES,
 	LOOK_STORAGE_KEY,
 	type LookieLook,
 	loadLook,
@@ -110,6 +113,7 @@ describe("readLook", () => {
 			mode: "gradient",
 			base: "#112233",
 			corner: DEFAULT_LOOK.corner,
+			corners: DEFAULT_LOOK.corners,
 			image: null,
 			alpha: 0.7,
 		});
@@ -121,6 +125,15 @@ describe("readLook", () => {
 		assert.equal(look.base, DEFAULT_LOOK.base);
 		assert.equal(look.corner, DEFAULT_LOOK.corner);
 		assert.equal(look.alpha, DEFAULT_LOOK.alpha);
+	});
+
+	it("defaults missing or malformed corner colours per corner", () => {
+		const missing = readLook(JSON.stringify({ mode: "corners" }));
+		assert.equal(missing.mode, "corners");
+		assert.deepEqual(missing.corners, DEFAULT_LOOK.corners);
+		const mixed = readLook(JSON.stringify({ corners: ["#112233", "red", "#445566"] }));
+		assert.deepEqual(mixed.corners, ["#112233", DEFAULT_LOOK.corners[1], "#445566", DEFAULT_LOOK.corners[3]]);
+		assert.deepEqual(readLook(JSON.stringify({ corners: "#112233" })).corners, DEFAULT_LOOK.corners);
 	});
 
 	it("accepts only bounded raster data URLs and clamps opacity", () => {
@@ -144,35 +157,69 @@ describe("readLook", () => {
 	});
 });
 
+describe("modes and corner blend", () => {
+	it("lists five modes with corner blend last", () => {
+		assert.deepEqual(LOOK_MODES, ["default", "solid", "gradient", "image", "corners"]);
+	});
+
+	it("builds a seamless four-corner gradient using only the picked colours", () => {
+		const corners: CornerColors = ["#112233", "#445566", "#778899", "#aabbcc"];
+		const value = cornerBlendOf(corners);
+		assert.match(value, /^url\("data:image\/svg\+xml,/);
+		const encoded = /^url\("data:image\/svg\+xml,([^"]+)"\)$/.exec(value)?.[1] ?? "";
+		const svg = decodeURIComponent(encoded);
+		assert.match(svg, /preserveAspectRatio="none"/, "the SVG stretches to its rectangle");
+		assert.equal((svg.match(/stop-color=/g) ?? []).length, 6, "four corner stops plus the mask gradient");
+		for (const color of corners) assert.ok(svg.includes(`stop-color="${color}"`), `${color} is in the gradient`);
+		assert.doesNotMatch(svg, /<script|href=/i);
+	});
+});
+
 describe("styleOf", () => {
 	it("removes overrides for the exact built-in look", () => {
 		assert.equal(styleOf(DEFAULT_LOOK), null);
 	});
 
 	it("applies opacity to the bundled wallpaper when it differs from the default", () => {
-		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, alpha: 0.7 }), { wallpaper: null, base: null, alpha: "0.7" });
+		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, alpha: 0.7 }), {
+			wallpaper: null,
+			size: null,
+			base: null,
+			alpha: "0.7",
+		});
 		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, mode: "image", image: null, alpha: 0.7 }), {
 			wallpaper: null,
+			size: null,
 			base: null,
 			alpha: "0.7",
 		});
 		assert.equal(styleOf({ ...DEFAULT_LOOK, mode: "image", image: null }), null);
 	});
 
-	it("paints solid, radial gradient and uploaded image backgrounds", () => {
+	it("paints solid, radial gradient, uploaded image and corner blend backgrounds", () => {
 		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, mode: "solid", base: "#123456", alpha: 0.7 }), {
 			wallpaper: "none",
+			size: null,
 			base: "#123456",
 			alpha: "0.7",
 		});
 		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, mode: "gradient", base: "#000000", corner: "#ffffff" }), {
 			wallpaper: gradientOf("#000000", "#ffffff"),
+			size: null,
 			base: "#ffffff",
 			alpha: "0.85",
 		});
 		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, mode: "image", image: RASTER, base: "#222222" }), {
 			wallpaper: `url("${RASTER}")`,
+			size: null,
 			base: "#222222",
+			alpha: "0.85",
+		});
+		const corners: CornerColors = ["#000000", "#ff0000", "#00ff00", "#0000ff"];
+		assert.deepEqual(styleOf({ ...DEFAULT_LOOK, mode: "corners", corners }), {
+			wallpaper: cornerBlendOf(corners),
+			size: "100% 100%",
+			base: "#404040",
 			alpha: "0.85",
 		});
 	});
@@ -187,7 +234,12 @@ describe("saving and applying", () => {
 	it("round-trips through storage and clears", () => {
 		const storage = fakeStorage();
 		withStorage(storage);
-		const look: LookieLook = { mode: "gradient", base: "#102030", corner: "#405060", image: null, alpha: 0.65 };
+		const look: LookieLook = {
+			...DEFAULT_LOOK,
+			mode: "corners",
+			corners: ["#102030", "#203040", "#304050", "#405060"],
+			alpha: 0.65,
+		};
 		assert.equal(saveLook(look), true);
 		assert.deepEqual(loadLook(), look);
 		assert.ok(storage.values.has(LOOK_STORAGE_KEY));
@@ -199,6 +251,7 @@ describe("saving and applying", () => {
 		const storage = fakeStorage();
 		withStorage(storage);
 		assert.equal(saveLook({ ...DEFAULT_LOOK, base: "red" }), false);
+		assert.equal(saveLook({ ...DEFAULT_LOOK, corners: ["#000000", "#111111", "#222222", "#33333"] }), false);
 		assert.equal(saveLook({ ...DEFAULT_LOOK, alpha: 0.2 }), false);
 		assert.equal(storage.values.size, 0, "invalid looks are never written");
 		withStorage(fakeStorage({ failWrites: true }));
@@ -210,16 +263,33 @@ describe("saving and applying", () => {
 		assert.equal(saveLook(DEFAULT_LOOK), false);
 		assert.equal(clearLook(), false);
 	});
+});
 
-	it("writes only Lookie's four properties and removes them on default", () => {
+describe("applying inline properties", () => {
+	it("writes only Lookie's own properties and removes them on default", () => {
 		const root = fakeRoot();
-		const look: LookieLook = { mode: "solid", base: "#123456", corner: "#abcdef", image: null, alpha: 0.75 };
+		const look: LookieLook = { ...DEFAULT_LOOK, mode: "solid", base: "#123456", alpha: 0.75 };
 		applyLook(look, root as unknown as HTMLElement);
 		assert.deepEqual(Object.fromEntries(root.properties), {
 			"--look-wallpaper": "none",
 			"--look-wallpaper-base": "#123456",
 			"--look-ambient": "none",
 			"--look-alpha-chrome": "0.75",
+		});
+		applyLook(DEFAULT_LOOK, root as unknown as HTMLElement);
+		assert.equal(root.properties.size, 0);
+		const corners: LookieLook = {
+			...DEFAULT_LOOK,
+			mode: "corners",
+			corners: ["#112233", "#445566", "#778899", "#aabbcc"],
+		};
+		applyLook(corners, root as unknown as HTMLElement);
+		assert.deepEqual(Object.fromEntries(root.properties), {
+			"--look-wallpaper": cornerBlendOf(corners.corners),
+			"--look-wallpaper-size": "100% 100%",
+			"--look-wallpaper-base": "#5e6f80",
+			"--look-ambient": "none",
+			"--look-alpha-chrome": "0.85",
 		});
 		applyLook(DEFAULT_LOOK, root as unknown as HTMLElement);
 		assert.equal(root.properties.size, 0);

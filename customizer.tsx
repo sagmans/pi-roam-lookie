@@ -6,7 +6,11 @@ import type { AppProps } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	applyLook,
+	CORNER_WALLPAPER_SIZE,
+	type CornerColors,
+	type CornerIndex,
 	clearLook,
+	cornerBlendOf,
 	DEFAULT_LOOK,
 	gradientOf,
 	IMAGE_MAX_CHARS,
@@ -24,7 +28,15 @@ const MODE_LABELS: Record<LookMode, string> = {
 	solid: "Solid colour",
 	gradient: "Radial gradient",
 	image: "Image",
+	corners: "Corner blend",
 };
+
+const CORNER_FIELDS: readonly { readonly index: CornerIndex; readonly label: string; readonly slug: string }[] = [
+	{ index: 0, label: "Top left", slug: "top-left" },
+	{ index: 1, label: "Top right", slug: "top-right" },
+	{ index: 2, label: "Bottom left", slug: "bottom-left" },
+	{ index: 3, label: "Bottom right", slug: "bottom-right" },
+];
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_UPLOAD_BYTES = 15_000_000;
@@ -77,11 +89,21 @@ async function imageDataUrl(file: File): Promise<string> {
 }
 
 /** The wallpaper preview shown in the page's swatch. */
-function previewOf(mode: LookMode, base: string, corner: string, image: string | null): string {
-	if (mode === "solid") return base;
-	if (mode === "gradient") return gradientOf(base, corner);
-	if (mode === "image" && image !== null) return `center / cover no-repeat url("${image}")`;
+function previewOf(look: LookieLook): string {
+	if (look.mode === "solid") return look.base;
+	if (look.mode === "gradient") return gradientOf(look.base, look.corner);
+	if (look.mode === "corners") {
+		return `center / ${CORNER_WALLPAPER_SIZE} no-repeat ${cornerBlendOf(look.corners)}`;
+	}
+	if (look.mode === "image" && look.image !== null) return `center / cover no-repeat url("${look.image}")`;
 	return "linear-gradient(135deg, #1b2a5e, #2b6f86 48%, #b44d8a)";
+}
+
+/** Replaces one corner of a four-colour palette without aliasing the others. */
+function withCorner(corners: CornerColors, index: CornerIndex, value: string): CornerColors {
+	const next: [string, string, string, string] = [corners[0], corners[1], corners[2], corners[3]];
+	next[index] = value;
+	return next;
 }
 
 /** The saved look, live controls and storage actions shared by the page's sections. */
@@ -91,10 +113,7 @@ function useLookieEditor() {
 	const [note, setNote] = useState("");
 	const [busy, setBusy] = useState(false);
 	const uploadSeq = useRef(0);
-	const preview = useMemo(
-		() => previewOf(look.mode, look.base, look.corner, look.image),
-		[look.mode, look.base, look.corner, look.image],
-	);
+	const preview = useMemo(() => previewOf(look), [look]);
 
 	// Another tab changing or clearing the look updates these controls, and unmounting cancels a pending upload.
 	useEffect(() => {
@@ -174,6 +193,8 @@ function useLookieEditor() {
 		pickImage: (file: File | undefined) => void pickImage(file),
 		base: (value: string) => commit((current) => ({ ...current, base: value })),
 		corner: (value: string) => commit((current) => ({ ...current, corner: value })),
+		blendCorner: (index: CornerIndex, value: string) =>
+			commit((current) => ({ ...current, corners: withCorner(current.corners, index, value) })),
 		alpha: (value: string) => show({ ...lookRef.current, alpha: Number(value) / 100 }),
 		persist,
 		reset,
@@ -199,7 +220,7 @@ function CustomizerHeader({ onReset }: { readonly onReset: () => void }) {
 	);
 }
 
-/** The four wallpaper modes as a two-by-two group of pressed-state buttons. */
+/** The five wallpaper modes as a two-column group of pressed-state buttons. */
 function WallpaperModes({ mode, onChoose }: { readonly mode: LookMode; readonly onChoose: (mode: LookMode) => void }) {
 	return (
 		<div className="lookie-modes">
@@ -301,6 +322,51 @@ function ColourPickers({
 	);
 }
 
+/** The four corner-colour points for the blend mode, labelled in the same reading order as the preview. */
+function CornerPickers({
+	look,
+	onCorner,
+}: {
+	readonly look: LookieLook;
+	readonly onCorner: (index: CornerIndex, value: string) => void;
+}) {
+	return (
+		<div className="lookie-corners">
+			{CORNER_FIELDS.map(({ index, label, slug }) => (
+				<label className="lookie-color lookie-corner-field" data-lookie-corner={slug} key={slug}>
+					<span>{label}</span>
+					<span className="lookie-corner-pick">
+						<input
+							aria-label={`${label} colour`}
+							data-lookie-color={`corner-${slug}`}
+							type="color"
+							value={look.corners[index]}
+							onChange={(event) => onCorner(index, event.target.value)}
+						/>
+						<code>{look.corners[index]}</code>
+					</span>
+				</label>
+			))}
+		</div>
+	);
+}
+
+/** The four coloured dots shown in the corners of the preview while corner blend is selected. */
+function PreviewPoints({ corners }: { readonly corners: CornerColors }) {
+	return (
+		<>
+			{CORNER_FIELDS.map(({ index, slug }) => (
+				<span
+					aria-hidden="true"
+					className={`lookie-point lookie-point-${slug}`}
+					key={slug}
+					style={{ background: corners[index] }}
+				/>
+			))}
+		</>
+	);
+}
+
 /** The wallpaper card: preview swatch, mode choice and the controls that belong to the chosen mode. */
 function WallpaperCard({
 	look,
@@ -310,6 +376,7 @@ function WallpaperCard({
 	onPickImage,
 	onBase,
 	onCorner,
+	onBlendCorner,
 }: {
 	readonly look: LookieLook;
 	readonly preview: string;
@@ -318,15 +385,19 @@ function WallpaperCard({
 	readonly onPickImage: (file: File | undefined) => void;
 	readonly onBase: (value: string) => void;
 	readonly onCorner: (value: string) => void;
+	readonly onBlendCorner: (index: CornerIndex, value: string) => void;
 }) {
 	const showsColours = look.mode === "solid" || look.mode === "gradient";
 	return (
 		<section className="lookie-card">
-			<div className="lookie-preview" style={{ background: preview }} data-lookie-preview={look.mode} />
+			<div className="lookie-preview" style={{ background: preview }} data-lookie-preview={look.mode}>
+				{look.mode === "corners" ? <PreviewPoints corners={look.corners} /> : null}
+			</div>
 			<div className="lookie-card-body">
 				<h2>Wallpaper</h2>
 				<WallpaperModes mode={look.mode} onChoose={onChoose} />
 				{look.mode === "image" ? <WallpaperUpload look={look} busy={busy} onPickImage={onPickImage} /> : null}
+				{look.mode === "corners" ? <CornerPickers look={look} onCorner={onBlendCorner} /> : null}
 				{showsColours ? <ColourPickers look={look} onBase={onBase} onCorner={onCorner} /> : null}
 			</div>
 		</section>
@@ -389,6 +460,7 @@ export function LookieAppView(_props: AppProps) {
 				onPickImage={editor.pickImage}
 				onBase={editor.base}
 				onCorner={editor.corner}
+				onBlendCorner={editor.blendCorner}
 			/>
 			<GlassCard percent={percent} onChange={editor.alpha} onPersist={editor.persist} />
 			<p

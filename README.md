@@ -13,10 +13,10 @@ Pi Roam is exactly as it was.
 
 Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
 No npm package is published; install the pinned GitHub release (omit
-`@v0.3.0` to follow `main`):
+`@v0.4.0` to follow `main`):
 
 ```sh
-pi-roam plugin install git:github.com/sagmans/pi-roam-lookie@v0.3.0 --yes
+pi-roam plugin install git:github.com/sagmans/pi-roam-lookie@v0.4.0 --yes
 ```
 
 The same source can be added on the Plugins page.
@@ -41,7 +41,7 @@ like any built-in page.
 | Materials | The page below the title bar is one 85 % glass sheet by default over the already-blurred wallpaper, with a light edge and a hairline; it carries no `backdrop-filter` of its own, so fixed descendants such as the pane-drag ghost and fixed toolbars keep the viewport as their containing block. The title bar and composer panel are the same glass with a live 24 px blur (160 % saturation) of what scrolls beneath them, and the rail adds a faint tint over the sheet. The Lookie page's opacity slider sets that glass from 50 % to 100 % (85 % by default) for the window sheet, title bar, composer panel and semantic surfaces. Everything that floats (menus, popovers, dialogs, tooltips, drawers) is near-opaque (.94) with a layered popup shadow; all but the image viewer and the drawer take the medium radius. Cards get the light edge. |
 | Controls | The composer field is inset glass, and the footer's model and thinking pickers, location icon and three figures (context meter, cache hit rate, cost) are one family of 30 px glass pills with matching radius, border, inset edge, type and gaps. The context track is a rounded bar. |
 | Corners | Where the browser supports `corner-shape`, the title bar, the composer's panel and field, the cards and everything that floats get continuous (squircle) corners. |
-| Customize | The Lookie page edits the background and the glass live: the bundled light/dark wallpaper, a solid colour, a radial gradient from a centre to a corner colour, or an uploaded raster image (PNG, JPEG, WebP or GIF up to 15 MB, scaled to at most 1920 px on the longest edge, re-encoded as JPEG and lowered in quality and then edge length until its data URL fits 2,000,000 characters), plus window-glass opacity from 50 % to 100 % (85 % by default) that applies in every wallpaper mode. Reset removes every override and restores the bundled wallpapers. The look is stored in this browser's `localStorage` under `sagmans.lookie.look`; every field is validated on both save and read, and the page only writes Lookie's own properties (`--look-wallpaper`, `--look-wallpaper-base`, `--look-ambient`, `--look-alpha-chrome`). Another tab updates when storage changes or is cleared. |
+| Customize | The Lookie page edits the background and the glass live: the bundled light/dark wallpaper, a solid colour, a radial gradient from a centre to a corner colour, a four-corner blend whose top-left, top-right, bottom-left and bottom-right colours are combined by two horizontal linear gradients masked vertically into one seamless blend stretched to fill the wallpaper rectangle, or an uploaded raster image (PNG, JPEG, WebP or GIF up to 15 MB, scaled to at most 1920 px on the longest edge, re-encoded as JPEG and lowered in quality and then edge length until its data URL fits 2,000,000 characters), plus window-glass opacity from 50 % to 100 % (85 % by default) that applies in every wallpaper mode. Reset removes every override and restores the bundled wallpapers. The look is stored in this browser's `localStorage` under `sagmans.lookie.look`; every field is validated on both save and read, and the page only writes Lookie's own properties (`--look-wallpaper`, `--look-wallpaper-size`, `--look-wallpaper-base`, `--look-ambient`, `--look-alpha-chrome`). Another tab updates when storage changes or is cleared. |
 
 The contrast of every text and border pair, including the footer chips and
 composer fields in rest and hover states over white and canvas backdrops, is
@@ -53,8 +53,8 @@ are fainter) and are outside that set.
 ## Use
 
 - The Lookie app (open it from the app switcher): change the wallpaper
-  colour, gradient, image or glass opacity; change applies everywhere at
-  once and is remembered in this browser.
+  colour, gradient, four-corner blend, image or glass opacity; change applies
+  everywhere at once and is remembered in this browser.
 - The Plugins page: switch **Lookie** off or on, then Apply.
 - The command line: `pi-roam plugin off sagmans.lookie` and
   `pi-roam plugin on sagmans.lookie`.
@@ -114,8 +114,8 @@ their opaque values, and Elanor's surface and fill tokens turn opaque too
 - No `backdrop-filter` support: the same opaque tokens apply (a translucent
   surface would otherwise be a flat tint over nothing).
 - With reduced transparency or no `backdrop-filter`, the customizer's
-  opacity is ignored while the chosen wallpaper colour, gradient or image
-  still shows behind the opaque glass.
+  opacity is ignored while the chosen wallpaper colour, gradient, corner
+  blend or image still shows behind the opaque glass.
 - Fonts load with `font-display: swap`; non-Latin text falls back to the
   system mono font.
 
@@ -127,8 +127,9 @@ their opaque values, and Elanor's surface and fill tokens turn opaque too
 viewport edge and filtered with a 28 px blur, so the glass shows soft colour
 rather than shapes and never reaches a transparent edge.
 Neither file has external references, scripts or fonts. The customizer can
-replace them with a chosen colour, radial gradient or image; Reset removes
-those overrides and the bundled light/dark wallpapers return.
+replace them with a chosen colour, radial gradient, four-corner blend or
+image; Reset removes those overrides and the bundled light/dark wallpapers
+return.
 
 ## Fonts
 

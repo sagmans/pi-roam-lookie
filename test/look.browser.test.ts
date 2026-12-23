@@ -263,6 +263,40 @@ it("glass on the title bar, computed: blurred, translucent, with the light edge"
 	}
 });
 
+it("stretches the corner blend to fill both the preview and the wallpaper", { skip: BROWSER_SKIP }, async () => {
+	await withPage({ viewport: DESKTOP, colorScheme: "light" }, async (page) => {
+		await page.open("/?app=sagmans.lookie.app");
+		await framed(page);
+		await page.browser.click('[data-lookie-mode="corners"]');
+		await page.browser.wait("document.querySelectorAll('input[data-lookie-color^=\"corner-\"]').length === 4");
+		const blend = await page.browser.evaluate<Record<string, string>>(
+			`(() => {
+				const preview = document.querySelector("[data-lookie-preview]");
+				const previewStyle = getComputedStyle(preview);
+				const wallpaperStyle = getComputedStyle(document.body, "::before");
+				const box = preview.getBoundingClientRect();
+				return {
+					previewSize: previewStyle.backgroundSize,
+					previewImage: previewStyle.backgroundImage.slice(0, 32),
+					rootSize: wallpaperStyle.backgroundSize,
+					rootImage: wallpaperStyle.backgroundImage,
+					previewRatio: String(box.width / box.height),
+				};
+			})()`,
+		);
+		assert.equal(blend.previewSize, "100% 100%", "the preview stretches the SVG to its rectangle");
+		assert.equal(blend.rootSize, "100% 100%", "the wallpaper stretches the SVG to the viewport");
+		assert.match(blend.previewImage ?? "", /^url\("data:image\/svg\+xml,/, "the preview paints the blend");
+		assert.match(blend.rootImage ?? "", /url\("data:image\/svg\+xml,/, "the wallpaper paints the blend");
+		assert.notEqual(blend.previewRatio, "1", "the preview rectangle is not square");
+		await page.browser.click('[data-lookie-mode="default"]');
+		const restored = await page.browser.evaluate<string>(
+			'getComputedStyle(document.body, "::before").backgroundSize',
+		);
+		assert.equal(restored, "cover", "other wallpaper modes keep cover");
+	});
+});
+
 it("paints a blurred wallpaper behind the page, still letting hits through", { skip: BROWSER_SKIP }, async () => {
 	await withPage({ viewport: DESKTOP, colorScheme: "light" }, async (page) => {
 		await page.open("/");

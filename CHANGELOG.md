@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0]
+
+### Added
+
+- A fifth wallpaper mode, **Corner blend**: four colour points at the top
+  left, top right, bottom left and bottom right of the wallpaper, each with a
+  live colour picker on the Lookie page. The four picked colours are combined
+  with bilinear linear gradients in one seamless SVG blend, with a default
+  palette and a fallback base colour, and sets `--look-wallpaper-size: 100% 100%`
+  so the blend fills any viewport shape while other modes keep `cover`; Reset
+  returns the bundled wallpapers.
+- Corner colours are validated on save and read, default per field for looks
+  saved before this mode existed, and stored with the rest of the look.
+
 ## [0.3.0]
 
 ### Added

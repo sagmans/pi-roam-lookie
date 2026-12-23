@@ -14,8 +14,8 @@ GitHub; no npm package is published.
 | --- | --- |
 | `plugin.ts` | Pi Roam plugin entry, name maker (`sagmans.lookie`), app id and app title messages. |
 | `web.tsx` | Web facet: imports `look.css`, contributes the app title translation, registers the Lookie customizer app and a `pageHold` that applies and cleans up the saved look. |
-| `customize.ts` | Saved-look module: storage key, validation on save and read, clamping, style mapping, applying/clearing Lookie's custom properties and the storage listener. |
-| `customizer.tsx`, `customizer.css` | The Lookie app page: wallpaper mode, colours, bounded image upload, opacity slider and reset. |
+| `customize.ts` | Saved-look module: storage key, validation on save and read, clamping, style mapping (including the four-corner SVG blend), applying/clearing Lookie's custom properties and the storage listener. |
+| `customizer.tsx`, `customizer.css` | The Lookie app page: wallpaper mode, colours (solid, radial gradient, four-corner blend), bounded image upload, opacity slider and reset. |
 | `look.css` | Tokens, materials, controls, selectors and fallbacks for the look. |
 | `images/` | The two hand-written SVG wallpapers, light and dark. |
 | `fonts/` | Generated OpenMono subsets, `OFL.txt` and provenance `README.md`. |
@@ -54,9 +54,10 @@ GitHub; no npm package is published.
   `scripts/subset-fonts.sh`; never hand-edit them. Change the script and run
   `npm run fonts:subset` if the source, subset range or cuts change.
 - Treat `localStorage` as untrusted input: `readLook` validates every field
-  (six-digit hex colours, raster-only data URLs under `IMAGE_MAX_CHARS`,
-  clamped 0.5–1 opacity), `saveLook` refuses invalid looks, and uploads are
-  re-encoded under the same bound. The customizer must only set Lookie's own
+  (six-digit hex colours for base, corner and the four-corner palette,
+  raster-only data URLs under `IMAGE_MAX_CHARS`, clamped 0.5–1 opacity),
+  `saveLook` refuses invalid looks, and uploads are re-encoded under the
+  same bound. The customizer must only set Lookie's own
   `--look-*` properties on the document root, never Pi Roam's tokens or DOM
   outside its own page, and Reset must remove every override.
 - Apply the saved look from a `pageHold` component's layout effect (never at

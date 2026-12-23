@@ -3,19 +3,27 @@
 // large; applying it sets only Lookie's own custom properties on the root, so turning the plugin off or resetting
 // leaves Pi Roam's own stylesheet untouched. Every value read back is validated here: storage is untrusted input.
 
-/** How the wallpaper behind the glass is painted: the bundled scheme wallpaper, a colour, a soft radial gradient, or
- * an uploaded image. */
-export type LookMode = "default" | "solid" | "gradient" | "image";
+/** How the wallpaper behind the glass is painted: the bundled scheme wallpaper, a colour, a soft radial gradient, an
+ * uploaded image, or four corner colours blended across the rectangle. */
+export type LookMode = "default" | "solid" | "gradient" | "image" | "corners";
 
 /** Every wallpaper mode, in the order the customizer lists them. */
-export const LOOK_MODES: readonly LookMode[] = ["default", "solid", "gradient", "image"];
+export const LOOK_MODES: readonly LookMode[] = ["default", "solid", "gradient", "image", "corners"];
 
-/** The whole saved look. `base` is the solid colour or the gradient centre and image fallback; `corner` is the
- * gradient's outer colour; `image` is a validated raster data URL. */
+/** A corner-blend palette in reading order: top left, top right, bottom left, bottom right. */
+export type CornerColors = readonly [topLeft: string, topRight: string, bottomLeft: string, bottomRight: string];
+
+/** The index of one corner colour in a corner-blend palette. */
+export type CornerIndex = 0 | 1 | 2 | 3;
+
+/** The whole saved look. `base` is the solid colour, gradient centre, corner-blend fallback or image fallback;
+ * `corner` is the radial gradient's outer colour; `corners` are the four corner-blend colours; `image` is a
+ * validated raster data URL. */
 export type LookieLook = {
 	readonly mode: LookMode;
 	readonly base: string;
 	readonly corner: string;
+	readonly corners: CornerColors;
 	readonly image: string | null;
 	readonly alpha: number;
 };
@@ -23,6 +31,7 @@ export type LookieLook = {
 /** The custom properties a look overrides on the root. */
 export type LookStyle = {
 	readonly wallpaper: string | null;
+	readonly size: string | null;
 	readonly base: string | null;
 	readonly alpha: string;
 };
@@ -35,6 +44,7 @@ export const DEFAULT_LOOK: LookieLook = {
 	mode: "default",
 	base: "#24345f",
 	corner: "#b44d8a",
+	corners: ["#1b2a5e", "#2b6f86", "#5b3c9e", "#b44d8a"],
 	image: null,
 	alpha: 0.85,
 };
@@ -46,12 +56,49 @@ const IMAGE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 export const IMAGE_MAX_CHARS = 2_000_000;
 export const ALPHA_MIN = 0.5;
 export const ALPHA_MAX = 1;
+// The corner blend is a 100x100 SVG stretched to the wallpaper rectangle; other modes keep `cover` from look.css.
+export const CORNER_WALLPAPER_SIZE = "100% 100%";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** The radial gradient recipe shared by the root wallpaper and the page's preview swatch. */
 export const gradientOf = (base: string, corner: string) =>
 	`radial-gradient(circle at 50% 50%, ${base} 0%, ${corner} 100%)`;
+
+/** The four-corner bilinear blend as an SVG data URL: horizontal gradients for the top and bottom rows, the top row
+ * masked vertically over the bottom row, so all four picked colours meet without a seam. */
+export const cornerBlendOf = (corners: CornerColors) => {
+	const [topLeft, topRight, bottomLeft, bottomRight] = corners;
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+		"<defs>" +
+		`<linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${topLeft}"/><stop offset="1" stop-color="${topRight}"/></linearGradient>` +
+		`<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${bottomLeft}"/><stop offset="1" stop-color="${bottomRight}"/></linearGradient>` +
+		'<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>' +
+		'<mask id="m"><rect width="100" height="100" fill="url(#v)"/></mask>' +
+		"</defs>" +
+		'<rect width="100" height="100" fill="url(#b)"/>' +
+		'<rect width="100" height="100" fill="url(#t)" mask="url(#m)"/>' +
+		"</svg>";
+	return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+
+/** The average of the four corner colours, used as the solid base while the gradient image paints. */
+const averageOf = (corners: CornerColors) => {
+	let red = 0;
+	let green = 0;
+	let blue = 0;
+	for (const color of corners) {
+		red += Number.parseInt(color.slice(1, 3), 16);
+		green += Number.parseInt(color.slice(3, 5), 16);
+		blue += Number.parseInt(color.slice(5, 7), 16);
+	}
+	const byte = (value: number) =>
+		Math.round(value / corners.length)
+			.toString(16)
+			.padStart(2, "0");
+	return `#${byte(red)}${byte(green)}${byte(blue)}`;
+};
 
 /** A colour from storage, or the fallback when it is not a six-digit hex colour. */
 const colorOr = (value: unknown, fallback: string) =>
@@ -71,6 +118,14 @@ export function readLook(raw: string | null): LookieLook {
 	const mode = LOOK_MODES.includes(record.mode as LookMode) ? (record.mode as LookMode) : DEFAULT_LOOK.mode;
 	const base = colorOr(record.base, DEFAULT_LOOK.base);
 	const corner = colorOr(record.corner, DEFAULT_LOOK.corner);
+	const storedCorners = Array.isArray(record.corners) ? record.corners : [];
+	const [defaultTopLeft, defaultTopRight, defaultBottomLeft, defaultBottomRight] = DEFAULT_LOOK.corners;
+	const corners: CornerColors = [
+		colorOr(storedCorners[0], defaultTopLeft),
+		colorOr(storedCorners[1], defaultTopRight),
+		colorOr(storedCorners[2], defaultBottomLeft),
+		colorOr(storedCorners[3], defaultBottomRight),
+	];
 	const image =
 		typeof record.image === "string" && record.image.length <= IMAGE_MAX_CHARS && IMAGE.test(record.image)
 			? record.image
@@ -78,14 +133,19 @@ export function readLook(raw: string | null): LookieLook {
 	const rawAlpha =
 		typeof record.alpha === "number" && Number.isFinite(record.alpha) ? record.alpha : DEFAULT_LOOK.alpha;
 	const alpha = clamp(rawAlpha, ALPHA_MIN, ALPHA_MAX);
-	return { mode, base, corner, image, alpha };
+	return { mode, base, corner, corners, image, alpha };
 }
+
+/** Whether two corner palettes carry the same four colours in the same order. */
+const sameCorners = (checked: CornerColors, corners: CornerColors) =>
+	checked.every((color, index) => color === corners[index]);
 
 /** Whether `checked` carries the exact same fields as `look`. */
 const sameLook = (checked: LookieLook, look: LookieLook) =>
 	checked.mode === look.mode &&
 	checked.base === look.base &&
 	checked.corner === look.corner &&
+	sameCorners(checked.corners, look.corners) &&
 	checked.image === look.image &&
 	checked.alpha === look.alpha;
 
@@ -130,15 +190,26 @@ export function styleOf(look: LookieLook): LookStyle | null {
 	const alphaValue = clamp(look.alpha, ALPHA_MIN, ALPHA_MAX);
 	const alpha = String(alphaValue);
 	if (look.mode === "default" || (look.mode === "image" && look.image === null)) {
-		return alphaValue === DEFAULT_LOOK.alpha ? null : { wallpaper: null, base: null, alpha };
+		return alphaValue === DEFAULT_LOOK.alpha ? null : { wallpaper: null, size: null, base: null, alpha };
 	}
-	if (look.mode === "solid") return { wallpaper: "none", base: look.base, alpha };
-	if (look.mode === "gradient") return { wallpaper: gradientOf(look.base, look.corner), base: look.corner, alpha };
-	return { wallpaper: `url("${look.image}")`, base: look.base, alpha };
+	if (look.mode === "solid") return { wallpaper: "none", size: null, base: look.base, alpha };
+	if (look.mode === "gradient") {
+		return { wallpaper: gradientOf(look.base, look.corner), size: null, base: look.corner, alpha };
+	}
+	if (look.mode === "corners") {
+		return {
+			wallpaper: cornerBlendOf(look.corners),
+			size: CORNER_WALLPAPER_SIZE,
+			base: averageOf(look.corners),
+			alpha,
+		};
+	}
+	return { wallpaper: `url("${look.image}")`, size: null, base: look.base, alpha };
 }
 
 const CUSTOM_PROPERTIES = [
 	"--look-wallpaper",
+	"--look-wallpaper-size",
 	"--look-wallpaper-base",
 	"--look-ambient",
 	"--look-alpha-chrome",
@@ -163,6 +234,7 @@ export function applyLook(
 	const style = styleOf(look);
 	const values: Record<(typeof CUSTOM_PROPERTIES)[number], string | null> = {
 		"--look-wallpaper": style?.wallpaper ?? null,
+		"--look-wallpaper-size": style?.size ?? null,
 		"--look-wallpaper-base": style?.base ?? null,
 		"--look-ambient": style?.wallpaper === null || style?.wallpaper === undefined ? null : "none",
 		"--look-alpha-chrome": style?.alpha ?? null,

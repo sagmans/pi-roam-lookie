@@ -141,6 +141,7 @@
 	--look-blur: 24px;
 	--look-backdrop: blur(var(--look-blur)) saturate(160%);
 	--look-wallpaper-blur: 28px;
+	--look-wallpaper-size: cover;
 	--look-control-height: 1.875rem;
 	--look-pill-padding-inline: 0.6875rem;
 	--look-meter-inline-size: 1.5rem;
@@ -308,7 +309,7 @@
 	background-color: var(--look-wallpaper-base);
 	background-image: var(--look-ambient), var(--look-wallpaper);
 	background-position: center;
-	background-size: cover;
+	background-size: var(--look-wallpaper-size);
 	background-repeat: no-repeat;
 	filter: blur(var(--look-wallpaper-blur)) saturate(1.6);
 	pointer-events: none;

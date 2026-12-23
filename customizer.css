@@ -74,12 +74,43 @@
 }
 
 .lookie-preview {
+	position: relative;
 	flex: 1 1 14rem;
 	min-inline-size: 12rem;
 	min-block-size: 11rem;
 	border: 1px solid var(--lookie-line);
 	border-radius: var(--semantic-dimension-radius-medium);
 	box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+}
+
+.lookie-point {
+	position: absolute;
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border: 2px solid oklch(100% 0 0 / 0.9);
+	border-radius: 50%;
+	box-shadow: 0 1px 4px oklch(0 0 0 / 0.35);
+	pointer-events: none;
+}
+
+.lookie-point-top-left {
+	inset-block-start: 0.5rem;
+	inset-inline-start: 0.5rem;
+}
+
+.lookie-point-top-right {
+	inset-block-start: 0.5rem;
+	inset-inline-end: 0.5rem;
+}
+
+.lookie-point-bottom-left {
+	inset-block-end: 0.5rem;
+	inset-inline-start: 0.5rem;
+}
+
+.lookie-point-bottom-right {
+	inset-block-end: 0.5rem;
+	inset-inline-end: 0.5rem;
 }
 
 .lookie-modes {
@@ -135,6 +166,25 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.lookie-corners {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+}
+
+.lookie-color.lookie-corner-field {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.lookie-corner-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
 }
 
 .lookie-color {
