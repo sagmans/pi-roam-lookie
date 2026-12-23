@@ -1,0 +1,21 @@
+{
+	"root": true,
+	"extends": ["@earendil-works/pi-roam/biome.plugin.json"],
+	"overrides": [
+		{
+			"includes": ["look.css"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noUnknownFunction": "off",
+						"noUnknownMediaFeatureName": "off",
+						"noUnknownProperty": "off"
+					}
+				}
+			}
+		}
+	],
+	"files": {
+		"includes": ["**", "!.githooks/lib"]
+	}
+}

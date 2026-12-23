@@ -1,0 +1,2 @@
+threshold=3
+threshold_reason=Light and dark token blocks and the two opaque fallback rules repeat material declarations by design; deduplicate before raising this ceiling.
