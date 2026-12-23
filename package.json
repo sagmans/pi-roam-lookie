@@ -1,6 +1,7 @@
 {
 	"name": "sagmans-pi-roam-lookie",
-	"version": "0.1.0",
+	"version": "0.1.1",
+	"private": true,
 	"description": "A new look for Pi Roam: glass chrome, the OpenMono typeface and roomier spacing on every page. Switch it off for the classic look.",
 	"license": "MIT-NC",
 	"files": [
@@ -36,7 +37,7 @@
 	},
 	"scripts": {
 		"format": "biome check --write .",
-		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check . && node scripts/check-release.mjs",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
 		"fonts:subset": "scripts/subset-fonts.sh",
 		"check:look": "npm run test:browser",

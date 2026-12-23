@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "sagmans.lookie",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Lookie",
 	"description": "A new look for Pi Roam: glass chrome, the OpenMono typeface and roomier spacing on every page. Switch it off for the classic look.",
 	"icon": "auto_awesome",

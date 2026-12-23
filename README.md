@@ -7,6 +7,18 @@ the plugin off and Pi Roam is exactly as it was.
 - Plugin: `sagmans.lookie` (package `sagmans-pi-roam-lookie`)
 - On by default. Off, nothing of it loads: no stylesheet, no fonts.
 
+## Install
+
+Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
+No npm package is published; install the pinned GitHub release (omit
+`@v0.1.1` to follow `main`):
+
+```sh
+pi-roam plugin install git:github.com/sagmans/pi-roam-lookie@v0.1.1 --yes
+```
+
+The same source can be added on the Plugins page.
+
 ## What it adds
 
 Lookie is one stylesheet, `look.css`, and four font files. It changes no
@@ -38,7 +50,7 @@ classic look.
 
 ## Hooks
 
-The rules hang on these selectors. Stable ones are attributes Pi Roam's own
+The rules target these selectors. Stable ones are attributes Pi Roam's own
 pages set; the others match a module's hashed class by its prefix, which
 breaks if the design system renames the module.
 
@@ -76,7 +88,7 @@ the gate, and their look is for a live review.
 `fonts/` holds OpenMono 1.002 (SIL Open Font License, `fonts/OFL.txt`),
 SemiCondensed width declared at `font-stretch: 100%`: 400 upright, 400 italic,
 500, 600. Each file is a Latin + UI-symbol subset of about 48 KB, with the
-licence records kept inside.
+license records kept inside.
 `fonts/README.md` records the source, the version and the exact command. To
 rebuild them:
 
@@ -86,6 +98,8 @@ npm run fonts:subset
 
 ## Develop
 
+Run `scripts/setup-hooks` once after cloning to enable the Git hooks.
+
 ```sh
 npm install --ignore-scripts
 npm run format
@@ -94,7 +108,7 @@ npm test
 npm run test:browser
 ```
 
-`npm run check` needs Node 26.15 or newer (Pi Roam's `plugin check`).
+`npm run check` needs Node 26.15.1 or newer (Pi Roam's `plugin check`).
 `npm run test:browser` starts a test server and drives Chrome; set
 `CHROMIUM_BIN` if Chrome is not at the default path, and `PI_ROAM_SHOTS` for
 where the screenshots go (by default `$TMPDIR/lookie-shots`). `npm test` alone
@@ -113,6 +127,12 @@ page, a clipped label, a structure that differs from the baseline, or a
 contrast pair under AA. Fix the token or the selector it names; the thresholds
 do not move.
 
+## Contributing
+
+Public bug reports are welcome; external contributions are not accepted. See
+[CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately per
+[SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT-NC, see [LICENSE](LICENSE).
+MIT No-Claude License (MIT-NC), see [LICENSE](LICENSE).
