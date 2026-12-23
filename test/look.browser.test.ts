@@ -200,8 +200,8 @@ const readForParity = async (page: OpenedPage, path: string, stem: string) => {
 };
 
 for (const [scheme, alpha] of [
-	["light", 0.72],
-	["dark", 0.62],
+	["light", 0.85],
+	["dark", 0.85],
 ] as const) {
 	it(`makes the surfaces translucent in ${scheme}`, { skip: BROWSER_SKIP }, async () => {
 		await withPage({ viewport: DESKTOP, colorScheme: scheme }, async (page) => {
@@ -251,21 +251,28 @@ it("glass on the title bar, computed: blurred, translucent, with the light edge"
 				/blur\(24px\) saturate\(1\.6\)|blur\(24px\) saturate\(160%\)/,
 				`${look}: blurred and saturated`,
 			);
-			assert.equal(alphaOf(header.backgroundColor ?? ""), 0.72, `${look}: the chrome material's opacity`);
+			assert.equal(alphaOf(header.backgroundColor ?? ""), 0.85, `${look}: the chrome material's opacity`);
 			assert.match(header.boxShadow ?? "", /inset/, `${look}: the light edge is an inset shadow`);
+			// The window sheet is glass over the already-blurred wallpaper, with no backdrop-filter of its own: that
+			// filter would become the containing block of fixed descendants (the pane-drag ghost, fixed toolbars).
+			const main = await computed(page, "[data-frame] > main", ["backdropFilter", "backgroundColor"]);
+			assert.equal(main.backdropFilter, "none", `${look}: the sheet traps no fixed descendants`);
+			assert.equal(alphaOf(main.backgroundColor ?? ""), 0.85, `${look}: the sheet's opacity`);
 			await shot(page, `home-${look}-light-glass`);
 		});
 	}
 });
 
-it("paints an ambient canvas behind the page, still letting hits through", { skip: BROWSER_SKIP }, async () => {
+it("paints a blurred wallpaper behind the page, still letting hits through", { skip: BROWSER_SKIP }, async () => {
 	await withPage({ viewport: DESKTOP, colorScheme: "light" }, async (page) => {
 		await page.open("/");
 		await framed(page);
 		const before = await page.browser.evaluate<Record<string, string>>(
-			'(() => { const s = getComputedStyle(document.body, "::before"); return { backgroundImage: s.backgroundImage, position: s.position, zIndex: s.zIndex, pointerEvents: s.pointerEvents }; })()',
+			'(() => { const s = getComputedStyle(document.body, "::before"); return { backgroundImage: s.backgroundImage, filter: s.filter, position: s.position, zIndex: s.zIndex, pointerEvents: s.pointerEvents }; })()',
 		);
-		assert.match(before.backgroundImage ?? "", /gradient\(/, "a gradient");
+		assert.match(before.backgroundImage ?? "", /gradient\(/, "the ambient overlay");
+		assert.match(before.backgroundImage ?? "", /url\(.*wallpaper-light[^")]*\.svg/, "the light wallpaper image");
+		assert.match(before.filter ?? "", /blur\(28px\)/, "the wallpaper is blurred");
 		assert.equal(before.position, "fixed", "fixed to the viewport");
 		assert.equal(before.zIndex, "-1", "behind the page");
 		assert.equal(before.pointerEvents, "none", "transparent to hits");
@@ -308,6 +315,19 @@ it(
 			]);
 			assert.equal(header.backdropFilter, "none", "the title bar neither");
 			assert.equal(alphaOf(header.backgroundColor ?? ""), 1, "the title bar opaque under reduced transparency");
+			const main = await computed(page, "[data-frame] > main", ["backdropFilter", "backgroundColor"]);
+			assert.equal(main.backdropFilter, "none", "the sheet neither");
+			assert.equal(alphaOf(main.backgroundColor ?? ""), 1, "the sheet opaque under reduced transparency");
+			for (const token of [
+				"--look-chip",
+				"--look-chip-hover",
+				"--look-field",
+				"--look-field-hover",
+				"--look-track",
+			]) {
+				assert.equal(alphaOf(await rootToken(page, token)), 1, `${token} opaque under reduced transparency`);
+			}
+			assert.equal(await rootToken(page, "--look-backdrop"), "none", "the backdrop token is off");
 		});
 	},
 );

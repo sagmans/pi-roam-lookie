@@ -1,7 +1,7 @@
 /*
  * Lookie: Pi Roam's look, re-tuned. One stylesheet, loaded on every page while the plugin is on; off, the page is
- * Pi Roam's own. Nothing here touches layout structure: the DOM is Pi Roam's, and only tokens and the look of a few
- * chrome surfaces change.
+ * Pi Roam's own. Nothing here touches layout structure: the DOM is Pi Roam's, and only tokens and the look of the
+ * chrome, its glass surfaces, and the composer's controls change.
  *
  * Specificity, never order: the page lists plugin stylesheets by source id, which puts this file after `chrome`,
  * `coding`, `commands` and `control` today and elsewhere after a rename. So every rule that targets an element (not
@@ -9,9 +9,9 @@
  * relies on source order: the token blocks double their `:root` to outrank the brand's own unlayered `tokens.css`,
  * whose four light/dark selectors they match exactly. The brand's component rules sit in `@layer elanor.components`,
  * below any unlayered rule. The browser tests read the computed style of the title bar, the Settings modal and the
- * ambient canvas, and count the other hooks on the pages the test server reaches.
+ * wallpaper, and count the other hooks on the pages the test server reaches.
  *
- * Sections, in order: fonts, tokens (light), tokens (dark), materials, fallbacks.
+ * Sections, in order: fonts, tokens (light), tokens (dark), materials, controls, fallbacks.
  */
 
 /* fonts */
@@ -103,7 +103,8 @@
 /* Dimensions: padding, control padding and flow move one primitive step, gaps a little more at the dense end so lists
  * stay dense; the radius steps go from 3/6/12 to 10/14/20 px; the backdrop blur the brand uses for its own frosted
  * edges goes from 4 to 16 px (the materials below blur with their own, larger, value). Size tokens stay the brand's, so
- * the bars keep their fixed rows. The materials' hue, chroma and blur are here too: they do not change with the scheme. */
+ * the bars keep their fixed rows. The materials' hue, chroma, blur, the wallpaper's blur and the footer control
+ * height are here too: they do not change with the scheme. */
 :root:root {
 	--semantic-dimension-radius-small: 0.625rem;
 	--semantic-dimension-radius-medium: 0.875rem;
@@ -138,18 +139,25 @@
 	--look-hue: 255;
 	--look-chroma: 0.006;
 	--look-blur: 24px;
+	--look-backdrop: blur(var(--look-blur)) saturate(160%);
+	--look-wallpaper-blur: 28px;
+	--look-control-height: 1.875rem;
+	--look-pill-padding-inline: 0.6875rem;
+	--look-meter-inline-size: 1.5rem;
+	--look-meter-block-size: 0.3125rem;
 }
 
-/* Colour and shadow, light. Surfaces become materials (a white with a cool tint, mostly opaque) so the chrome can
- * show the ambient canvas through them; the canvas token itself stays the brand's, so the browser bar and the
- * splash still match. Secondary fills (inputs, message bubbles, skeletons) keep the brand's step below the surface
- * (~3.5 % darker): at the surface's own white they vanished into the canvas. Hairlines stay faint (a border is decoration here, not the only sign of an edge: the light
- * edge and the shadow do that work). The popup shadow is layered as macOS draws it: a hairline ring, a contact
- * shadow, then a wide soft one. */
+/* Colour and shadow, light. Surfaces become liquid glass (a white with a cool tint, 85 % opaque) over the blurred
+ * wallpaper; the canvas token itself stays the brand's, so the browser bar and the splash still match. Secondary
+ * fills (inputs, message bubbles, skeletons) keep the brand's step below the surface (~3.5 % darker): at the
+ * surface's own white they vanished into the canvas. Hairlines stay faint (a border is decoration here, not the only
+ * sign of an edge: the light edge and the shadow do that work). Chips are the small liquid-glass pills of the
+ * composer footer, fields the inset glass of the composer's input and track the context meter's groove. The popup
+ * shadow is layered as macOS draws it: a hairline ring, a contact shadow, then a wide soft one. */
 :root:root,
 :root:root[data-color-scheme="light"] {
-	--look-alpha-chrome: 0.72;
-	--look-alpha-float: 0.92;
+	--look-alpha-chrome: 0.85;
+	--look-alpha-float: 0.94;
 	--semantic-color-background-surface: oklch(100% var(--look-chroma) var(--look-hue) / var(--look-alpha-chrome));
 	--semantic-color-background-fill-secondary: oklch(96% 0.006 255 / 0.85);
 	--semantic-color-background-fill-secondary-hover: oklch(94.5% 0.006 255 / 0.9);
@@ -169,18 +177,34 @@
 	--look-fill-opaque: oklch(96% 0.006 255);
 	--look-fill-hover-opaque: oklch(94.5% 0.006 255);
 	--look-fill-active-opaque: oklch(92.8% 0.006 255);
-	--look-ambient: radial-gradient(120% 80% at 50% 0%, oklch(99% 0.012 255 / 0.9), oklch(99.14% 0 0) 60%);
+	--look-ambient: linear-gradient(180deg, oklch(100% 0 0 / 0.16), oklch(100% 0 0 / 0) 42%);
+	--look-wallpaper: url("./images/wallpaper-light.svg");
+	--look-wallpaper-base: oklch(92% 0.02 255);
+	--look-rail-tint: oklch(100% 0 0 / 0.14);
+	--look-chip: oklch(100% 0 0 / 0.58);
+	--look-chip-hover: oklch(100% 0 0 / 0.82);
+	--look-chip-opaque: oklch(96% 0.006 255);
+	--look-chip-hover-opaque: oklch(94.5% 0.006 255);
+	--look-chip-border: oklch(30% 0.02 255 / 0.11);
+	--look-chip-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.8), 0 1px 2px oklch(0 0 0 / 0.06);
+	--look-field: oklch(100% 0 0 / 0.42);
+	--look-field-hover: oklch(100% 0 0 / 0.56);
+	--look-field-opaque: oklch(96% 0.006 255);
+	--look-field-hover-opaque: oklch(94.5% 0.006 255);
+	--look-track: oklch(30% 0.02 255 / 0.16);
+	--look-track-opaque: oklch(88% 0.008 255);
+	--look-shadow-panel: 0 18px 44px oklch(0 0 0 / 0.1);
 }
 
 /* tokens: dark */
 /* The brand's two dark selectors, colour and shadow keys only, declared twice as the brand declares them (a page that
  * names its scheme, and a page that follows the system's). Dark glass is darker than the canvas and barely tinted,
  * with the light edge faint (a bright hairline on dark reads as a glow), and its shadows carry the depth that the
- * transparency used to. Floating surfaces are as opaque as in light (.92, not the .88 first chosen): secondary text
- * over white content seen through them must still reach 4.5:1 (`scripts/contrast.ts`). */
+ * transparency used to. Floating surfaces are near-opaque (.94): secondary text over white content seen through
+ * them must still reach 4.5:1 (`scripts/contrast.ts`). */
 :root:root[data-color-scheme="dark"] {
-	--look-alpha-chrome: 0.62;
-	--look-alpha-float: 0.92;
+	--look-alpha-chrome: 0.85;
+	--look-alpha-float: 0.94;
 	--semantic-color-background-surface: oklch(27% var(--look-chroma) var(--look-hue) / var(--look-alpha-chrome));
 	--semantic-color-background-fill-secondary: oklch(30% 0.008 260 / 0.7);
 	--semantic-color-background-fill-secondary-hover: oklch(33% 0.008 260 / 0.8);
@@ -199,13 +223,29 @@
 	--look-fill-opaque: oklch(30% 0.008 260);
 	--look-fill-hover-opaque: oklch(33% 0.008 260);
 	--look-fill-active-opaque: oklch(35% 0.008 260);
-	--look-ambient: radial-gradient(120% 80% at 50% 0%, oklch(23% 0.012 260 / 0.9), oklch(20.1% 0 0) 60%);
+	--look-ambient: radial-gradient(120% 80% at 50% 0%, oklch(16% 0.03 260 / 0.38), oklch(16% 0.03 260 / 0) 62%);
+	--look-wallpaper: url("./images/wallpaper-dark.svg");
+	--look-wallpaper-base: oklch(17% 0.03 260);
+	--look-rail-tint: oklch(0% 0 0 / 0.16);
+	--look-chip: oklch(100% 0 0 / 0.075);
+	--look-chip-hover: oklch(100% 0 0 / 0.09);
+	--look-chip-opaque: oklch(30% 0.008 260);
+	--look-chip-hover-opaque: oklch(33% 0.008 260);
+	--look-chip-border: oklch(100% 0 0 / 0.12);
+	--look-chip-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.1), 0 1px 2px oklch(0 0 0 / 0.25);
+	--look-field: oklch(12% 0.012 260 / 0.22);
+	--look-field-hover: oklch(12% 0.012 260 / 0.32);
+	--look-field-opaque: oklch(22% 0.01 260);
+	--look-field-hover-opaque: oklch(25% 0.01 260);
+	--look-track: oklch(8% 0.006 260);
+	--look-track-opaque: oklch(8% 0.006 260);
+	--look-shadow-panel: 0 18px 44px oklch(0 0 0 / 0.42);
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:root:not([data-color-scheme]) {
-		--look-alpha-chrome: 0.62;
-		--look-alpha-float: 0.92;
+		--look-alpha-chrome: 0.85;
+		--look-alpha-float: 0.94;
 		--semantic-color-background-surface: oklch(27% var(--look-chroma) var(--look-hue) / var(--look-alpha-chrome));
 		--semantic-color-background-fill-secondary: oklch(30% 0.008 260 / 0.7);
 		--semantic-color-background-fill-secondary-hover: oklch(33% 0.008 260 / 0.8);
@@ -224,50 +264,109 @@
 		--look-fill-opaque: oklch(30% 0.008 260);
 		--look-fill-hover-opaque: oklch(33% 0.008 260);
 		--look-fill-active-opaque: oklch(35% 0.008 260);
-		--look-ambient: radial-gradient(120% 80% at 50% 0%, oklch(23% 0.012 260 / 0.9), oklch(20.1% 0 0) 60%);
+		--look-ambient: radial-gradient(120% 80% at 50% 0%, oklch(16% 0.03 260 / 0.38), oklch(16% 0.03 260 / 0) 62%);
+		--look-wallpaper: url("./images/wallpaper-dark.svg");
+		--look-wallpaper-base: oklch(17% 0.03 260);
+		--look-rail-tint: oklch(0% 0 0 / 0.16);
+		--look-chip: oklch(100% 0 0 / 0.075);
+		--look-chip-hover: oklch(100% 0 0 / 0.09);
+		--look-chip-opaque: oklch(30% 0.008 260);
+		--look-chip-hover-opaque: oklch(33% 0.008 260);
+		--look-chip-border: oklch(100% 0 0 / 0.12);
+		--look-chip-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.1), 0 1px 2px oklch(0 0 0 / 0.25);
+		--look-field: oklch(12% 0.012 260 / 0.22);
+		--look-field-hover: oklch(12% 0.012 260 / 0.32);
+		--look-field-opaque: oklch(22% 0.01 260);
+		--look-field-hover-opaque: oklch(25% 0.01 260);
+		--look-track: oklch(8% 0.006 260);
+		--look-track-opaque: oklch(8% 0.006 260);
+		--look-shadow-panel: 0 18px 44px oklch(0 0 0 / 0.42);
 	}
 }
 
 /* materials */
-/* Glass on the chrome, near-opaque on what floats, the ambient canvas behind it all. Each surface's recipe is
- * written out (no mixins in CSS): the chrome takes `--look-material`, what floats `--look-material-float`, cards a
- * light edge only. Only background, backdrop-filter and box-shadow are set: borders, paddings and layout stay the
- * built-ins', so a bar keeps its hairline and its drag region. Selectors name a stable hook where the page has one
- * (`data-*`) and a CSS module's class where it has not; the hashed class names are matched by their unhashed part
- * (`[class*="popover-module_popup"]`), which has survived every release so far. */
+/* Glass on one window sheet, near-opaque on what floats, the blurred wallpaper behind it all. Each surface's recipe
+ * is written out (no mixins in CSS): the page below the title bar (`main`) is the sheet at 85 % opacity over the
+ * already-blurred wallpaper (no backdrop-filter on `main`: a backdrop-filter there would become the containing block
+ * of fixed descendants such as the pane-drag ghost and fixed toolbars); the title bar and composer are the same
+ * glass plus a live blur of what scrolls beneath them; the rail clears its own opaque fill and lays a faint tint on
+ * the sheet; the composer's field is the inset glass and the footer's controls are little glass pills. Only
+ * background, backdrop-filter, border-radius and box-shadow are set where a surface already exists: borders, paddings
+ * and layout stay the built-ins', so a bar keeps its hairline and its drag region. Selectors name a stable hook where
+ * the page has one (`data-*`) and a CSS module's class where it has not; the hashed class names are matched by their
+ * unhashed part (`[class*="popover-module_popup"]`), which has survived every release so far. */
 
-/* The ambient canvas: a faint cool glow at the top of every page, behind everything. `#root` isolates its children
- * and paints no background of its own, so a negative z-index sibling paints behind it; static, so it costs nothing.
- * Pages that paint the canvas opaquely (the board, onboarding) simply hide it. */
+/* The wallpaper: a soft colour field per scheme behind the whole page, blurred and saturated so the glass has
+ * something to bend. At negative z-index behind `#root` (which isolates its children), fixed and three blur radii
+ * past every edge so the blur never reaches a transparent edge at any viewport size. Pages that paint the canvas
+ * opaquely simply cover it; onboarding and Away get the canvas explicitly below. */
 :root body::before {
 	content: "";
 	position: fixed;
-	inset: 0;
+	inset: calc(-3 * var(--look-wallpaper-blur));
 	z-index: -1;
-	background: var(--look-ambient);
+	background-color: var(--look-wallpaper-base);
+	background-image: var(--look-ambient), var(--look-wallpaper);
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	filter: blur(var(--look-wallpaper-blur)) saturate(1.6);
 	pointer-events: none;
+}
+
+/* The page's own opaque canvas would paint over the fixed wallpaper layer (a negative z-index child paints before
+ * its parent's background), so the body and the frame let the wallpaper through while `html` keeps the brand's
+ * canvas behind them. The frame's layout root paints the canvas; clearing it exposes the wallpaper under the glass. */
+:root body,
+:root [data-frame] {
+	background-color: transparent;
+}
+
+/* The window sheet: everything below the title bar sits on one 85 % glass pane so text stays readable over the
+ * blurred wallpaper. The board's pane and its opaque board paint over the sheet; onboarding's tour and the Away
+ * screen keep their opaque canvas so their text never sits on the wallpaper (including under reduced transparency
+ * and without backdrop-filter, where the canvas token is already opaque). */
+:root [data-frame] > main {
+	background: var(--look-material);
+	box-shadow: inset 0 1px 0 var(--look-edge);
+}
+
+:root [data-tour-frame],
+:root [data-tour-away] {
+	background-color: var(--semantic-color-background-canvas);
 }
 
 /* The title bar: glass. The shared row form (`data-top-bar="row"`, the Radius shell's bar) draws nothing of its own
  * and is left alone. */
 :root [data-frame] > header[data-title-bar]:not([data-top-bar="row"]) {
 	background: var(--look-material);
-	-webkit-backdrop-filter: blur(var(--look-blur)) saturate(160%);
-	backdrop-filter: blur(var(--look-blur)) saturate(160%);
+	-webkit-backdrop-filter: var(--look-backdrop);
+	backdrop-filter: var(--look-backdrop);
 	box-shadow:
 		inset 0 1px 0 var(--look-edge),
 		0 0 0 1px var(--semantic-color-border-secondary);
 }
 
-/* The rail and the composer's panel: glass, as the title bar. */
-:root [class*="sidebar-module_root"],
+/* The rail: the window sheet is already behind it, so the rail only adds a faint scheme-aware tint and keeps its own
+ * hairline; no second sheet, which would stack two glasses into near-opacity. */
+:root [class*="sidebar-module_root"] {
+	background: linear-gradient(var(--look-rail-tint), var(--look-rail-tint));
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+/* The composer's panel: the same 85 % glass, rounded as one floating card over the sheet, with a deeper shadow so it
+ * lifts off the conversation. */
 :root [class*="composer-module_panel"] {
 	background: var(--look-material);
-	-webkit-backdrop-filter: blur(var(--look-blur)) saturate(160%);
-	backdrop-filter: blur(var(--look-blur)) saturate(160%);
+	-webkit-backdrop-filter: var(--look-backdrop);
+	backdrop-filter: var(--look-backdrop);
+	border-radius: var(--semantic-dimension-radius-large);
 	box-shadow:
 		inset 0 1px 0 var(--look-edge),
-		0 0 0 1px var(--semantic-color-border-secondary);
+		0 0 0 1px var(--semantic-color-border-secondary),
+		var(--look-shadow-panel);
 }
 
 /* Everything that floats, near-opaque so a menu over a dark code block or a photo still reads, as on macOS, and
@@ -278,15 +377,15 @@
  * stage, not a card: left alone. */
 :root [class*="-module_popup"]:not([class*="image-viewer-module_popup"]) {
 	background: var(--look-material-float);
-	-webkit-backdrop-filter: blur(var(--look-blur)) saturate(160%);
-	backdrop-filter: blur(var(--look-blur)) saturate(160%);
+	-webkit-backdrop-filter: var(--look-backdrop);
+	backdrop-filter: var(--look-backdrop);
 	box-shadow:
 		inset 0 1px 0 var(--look-edge),
 		0 0 0 1px var(--semantic-color-border-secondary),
 		var(--semantic-shadow-popup);
 }
 
-/* Cards: a light edge along the top and the soft sticky shadow, so a card lifts off the canvas without a border. */
+/* Cards: a light edge along the top and the soft sticky shadow, so a card lifts off the glass without a border. */
 :root [class*="card-module_root"] {
 	box-shadow:
 		inset 0 1px 0 var(--look-edge),
@@ -303,62 +402,265 @@
 /* Continuous corners where the engine can (the squircle of the system's windows), on the chrome's own surfaces. */
 @supports (corner-shape: superellipse(1)) {
 	:root [data-frame] > header[data-title-bar]:not([data-top-bar="row"]),
-	:root [class*="sidebar-module_root"],
+	:root [class*="composer-module_panel"],
+	:root [class*="composer-module_inputGroup"],
 	:root [class*="card-module_root"],
 	:root [class*="-module_popup"]:not([class*="image-viewer-module_popup"]) {
 		corner-shape: superellipse(1);
 	}
 }
 
+/* controls */
+/* The composer's controls and the floating cards' corners, the liquid-glass details a person touches all day. The
+ * footer's model picker, thinking picker, location icon and the three figures (context meter, cache hit rate, cost)
+ * are one family: 30 px tall glass pills with the same radius, border, inset light edge, type and gap, centred on
+ * one line. The built-ins gave the pickers a 22 px ghost trigger, the figures a 28 px baseline button and the
+ * location a 24 px icon, which read as three different toolkits. Prefixing the footer twice outranks the built-ins'
+ * footer and figure rules without depending on stylesheet order. */
+
+/* The composer field: an inset pane of glass inside the panel, with a larger radius matching the card. */
+:root [class*="composer-module_inputGroup"] {
+	border-color: var(--look-chip-border);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--look-field);
+	box-shadow: inset 0 1px 0 var(--look-edge);
+}
+
+:root [class*="composer-module_inputGroup"][data-pressed]:not([data-disabled]) {
+	background: var(--look-field-hover);
+}
+
+@media (hover: hover) {
+	:root [class*="composer-module_inputGroup"]:hover:not([data-disabled]) {
+		background: var(--look-field-hover);
+	}
+}
+
+:root [class*="composer-module_inputGroup"]:focus-within {
+	border-color: var(--semantic-color-focus-ring);
+}
+
+/* The send button and other round controls in the composer's action row follow the pill language: Elanor's
+ * IconButton defaults to the tertiary hierarchy, so all three hierarchies are named. */
+:root
+	[class*="composer-module_controls"]
+	:is([data-hierarchy="primary"], [data-hierarchy="secondary"], [data-hierarchy="tertiary"]) {
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+/* Popovers and dialogs get the medium squircle instead of the small radius: a softer, more current card edge. The
+ * drawer stays a side sheet with its own corners. */
+:root [class*="-module_popup"]:not([class*="image-viewer-module_popup"]):not([class*="drawer-module_popup"]) {
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+/* The footer row: centre-aligned, flush with the composer field's edges, wrapping only between its groups. */
+:root [data-composer-footer][data-composer-footer] {
+	align-items: center;
+	gap: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-gap-small);
+	margin-inline: 0;
+	min-inline-size: 0;
+}
+
+:root [data-composer-footer][data-composer-footer] > div:has([data-providers-picker]),
+:root [data-composer-footer][data-composer-footer] > div:has([data-composer-figures]) {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	overflow: visible;
+}
+
+:root [data-composer-footer][data-composer-footer] > div:has([data-composer-figures]) {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	margin-inline-start: auto;
+}
+
+/* The figures group: a row of pills, no negative reach or baseline offsets. */
+:root [data-composer-footer][data-composer-footer] [data-composer-figures] {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin-inline-end: 0;
+	overflow: visible;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The two pickers' triggers, the figures and the location icon share one pill recipe; only size and colour differ. */
+:root
+	[data-composer-footer][data-composer-footer]
+	:is([data-providers-picker="pick"], [data-figure], [data-sessions-location]) {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	border: 1px solid var(--look-chip-border);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--look-chip);
+	box-shadow: var(--look-chip-shadow);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: 0;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color var(--semantic-transition-feedback),
+		border-color var(--semantic-transition-feedback),
+		color var(--semantic-transition-feedback);
+}
+
+:root [data-composer-footer][data-composer-footer] :is([data-providers-picker="pick"], [data-figure]) {
+	block-size: var(--look-control-height);
+	min-block-size: var(--look-control-height);
+	padding: 0 var(--look-pill-padding-inline);
+}
+
+/* The model and thinking triggers size to their text, truncating the model name before the row overflows. */
+:root [data-composer-footer][data-composer-footer] [data-providers-picker="pick"] {
+	inline-size: fit-content;
+	max-inline-size: 100%;
+}
+
+/* The figures read in the secondary text colour, a touch quieter than the pickers, with the same shape. */
+:root [data-composer-footer][data-composer-footer] [data-figure] {
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The location icon: the same 30 px pill, round. Elanor's IconButton paints its fill on a ::before declared on the
+ * pseudo-element itself, so the pill clears that layer directly instead of overriding inherited custom properties. */
+:root [data-composer-footer][data-composer-footer] [data-sessions-location] {
+	flex: none;
+	inline-size: var(--look-control-height);
+	min-inline-size: var(--look-control-height);
+	block-size: var(--look-control-height);
+	min-block-size: var(--look-control-height);
+	padding: 0;
+	color: var(--semantic-color-text-secondary);
+}
+
+:root [data-composer-footer][data-composer-footer] [data-sessions-location]::before {
+	background: transparent;
+}
+
+:root
+	[data-composer-footer][data-composer-footer]
+	:is([data-providers-picker="pick"], [data-figure], [data-sessions-location])[data-popup-open] {
+	background: var(--look-chip-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+/* Pressed feedback stays outside the hover gate so a touch or keyboard press still answers. */
+:root
+	[data-composer-footer][data-composer-footer]
+	:is([data-providers-picker="pick"], [data-figure], [data-sessions-location]):active {
+	background: var(--look-chip-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+@media (hover: hover) {
+	:root
+		[data-composer-footer][data-composer-footer]
+		:is([data-providers-picker="pick"], [data-figure], [data-sessions-location]):hover {
+		background: var(--look-chip-hover);
+		color: var(--semantic-color-text-primary);
+	}
+}
+
+:root
+	[data-composer-footer][data-composer-footer]
+	:is([data-providers-picker="pick"], [data-figure], [data-sessions-location]):focus-visible {
+	border-color: var(--semantic-color-focus-ring);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+/* The context meter: a rounded groove inside its pill, centred on the figures' 30 px line. Elanor's Meter root,
+ * track and indicator are matched by their unhashed class prefixes; the track is 24 px wide on purpose, a gauge
+ * that leaves room for the token count beside it (the built-in track is 48 px). */
+:root [data-composer-footer][data-composer-footer] [data-figure="context"] [class*="meter-module_root"] {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	align-self: center;
+}
+
+:root [data-composer-footer][data-composer-footer] [data-figure="context"] [class*="meter-module_track"] {
+	display: block;
+	inline-size: var(--look-meter-inline-size);
+	block-size: var(--look-meter-block-size);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--look-track);
+	overflow: hidden;
+}
+
+:root [data-composer-footer][data-composer-footer] [data-figure="context"] [class*="meter-module_indicator"] {
+	display: block;
+	block-size: 100%;
+	border-radius: inherit;
+}
+
+/* A narrow composer keeps the built-in rule that hides the cache figure and the context's token count: our pill's
+ * display would otherwise override the built-ins' container query. */
+@container (inline-size <= 40rem) {
+	:root [data-composer-footer][data-composer-footer] [data-figure="cache"],
+	:root [data-composer-footer][data-composer-footer] [data-figure="context"] [data-figure-value],
+	:root [data-composer-footer][data-composer-footer] [data-figure="context"] [data-figure-loading] {
+		display: none;
+	}
+}
+
 /* fallbacks */
 /* The same surfaces without transparency, twice over: for a person who asked the system to reduce transparency, and
- * for an engine without backdrop-filter (where a translucent surface would be a flat tint over nothing). Every
- * selector of the materials above appears in both blocks, opaque and unblurred; the test holds the two lists equal. */
+ * for an engine without backdrop-filter (where a translucent surface would be a flat tint over nothing). Each block
+ * only re-values tokens on the scheme roots: the opaque materials, no backdrop blur, and opaque control glass and
+ * semantic fill/surface tokens so Elanor's own surfaces and the footer pills stay solid too. */
 @media (prefers-reduced-transparency: reduce) {
-	/* The tokens first: Elanor paints the surface and fill tokens on its own (keys, inputs, quotes), so the materials
-	 * alone would leave those translucent. Opaque by scheme, through the opaque materials of the token blocks. */
 	:root:root,
 	:root:root[data-color-scheme="light"],
 	:root:root[data-color-scheme="dark"],
 	:root:root:not([data-color-scheme]) {
+		--look-backdrop: none;
+		--look-material: var(--look-material-opaque);
+		--look-material-float: var(--look-material-float-opaque);
+		--look-rail-tint: transparent;
+		--look-chip: var(--look-chip-opaque);
+		--look-chip-hover: var(--look-chip-hover-opaque);
+		--look-field: var(--look-field-opaque);
+		--look-field-hover: var(--look-field-hover-opaque);
+		--look-track: var(--look-track-opaque);
 		--semantic-color-background-surface: var(--look-material-opaque);
 		--semantic-color-background-fill-secondary: var(--look-fill-opaque);
 		--semantic-color-background-fill-secondary-hover: var(--look-fill-hover-opaque);
 		--semantic-color-background-fill-secondary-active: var(--look-fill-active-opaque);
 	}
-
-	:root [data-frame] > header[data-title-bar]:not([data-top-bar="row"]),
-	:root [class*="sidebar-module_root"],
-	:root [class*="composer-module_panel"] {
-		background: var(--look-material-opaque);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
-
-	:root [class*="-module_popup"]:not([class*="image-viewer-module_popup"]) {
-		background: var(--look-material-float-opaque);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-	:root [data-frame] > header[data-title-bar]:not([data-top-bar="row"]) {
-		background: var(--look-material-opaque);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
-
-	:root [class*="sidebar-module_root"],
-	:root [class*="composer-module_panel"] {
-		background: var(--look-material-opaque);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
-
-	:root [class*="-module_popup"]:not([class*="image-viewer-module_popup"]) {
-		background: var(--look-material-float-opaque);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
+	:root:root,
+	:root:root[data-color-scheme="light"],
+	:root:root[data-color-scheme="dark"],
+	:root:root:not([data-color-scheme]) {
+		--look-backdrop: none;
+		--look-material: var(--look-material-opaque);
+		--look-material-float: var(--look-material-float-opaque);
+		--look-rail-tint: transparent;
+		--look-chip: var(--look-chip-opaque);
+		--look-chip-hover: var(--look-chip-hover-opaque);
+		--look-field: var(--look-field-opaque);
+		--look-field-hover: var(--look-field-hover-opaque);
+		--look-track: var(--look-track-opaque);
+		--semantic-color-background-surface: var(--look-material-opaque);
+		--semantic-color-background-fill-secondary: var(--look-fill-opaque);
+		--semantic-color-background-fill-secondary-hover: var(--look-fill-hover-opaque);
+		--semantic-color-background-fill-secondary-active: var(--look-fill-active-opaque);
 	}
 }

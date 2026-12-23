@@ -19,9 +19,16 @@ it("is Lookie, on by default, drawing only a stylesheet", () => {
 	assert.doesNotMatch(read("web.tsx"), /contribute\(/);
 });
 
-it("look.css has its five sections in order", () => {
+it("look.css has its six sections in order", () => {
 	const css = read("look.css");
-	const markers = ["/* fonts */", "/* tokens: light */", "/* tokens: dark */", "/* materials */", "/* fallbacks */"];
+	const markers = [
+		"/* fonts */",
+		"/* tokens: light */",
+		"/* tokens: dark */",
+		"/* materials */",
+		"/* controls */",
+		"/* fallbacks */",
+	];
 	const at = markers.map((marker) => css.indexOf(marker));
 	assert.ok(
 		at.every((index) => index >= 0),
@@ -179,13 +186,25 @@ it("declares every colour and shadow key in both schemes, with the materials of 
 		[],
 		"every dark key is also declared in the light",
 	);
-	// Materials, as the design's Balanced strength sets them: glass on the chrome, near-opaque on what floats.
-	assert.equal(values.light.get("--look-alpha-chrome"), "0.72");
-	assert.equal(values.light.get("--look-alpha-float"), "0.92");
-	assert.equal(values.dark.get("--look-alpha-chrome"), "0.62");
+	// Materials: 85 % glass for the window sheet and chrome, near-opaque for what floats.
+	assert.equal(values.light.get("--look-alpha-chrome"), "0.85");
+	assert.equal(values.light.get("--look-alpha-float"), "0.94");
+	assert.equal(values.dark.get("--look-alpha-chrome"), "0.85");
 	// Dark floats are as opaque as light ones: the contrast check (scripts/contrast.ts) needs 4.5:1 for secondary
-	// text over white content seen through the material, which .88 did not reach.
-	assert.equal(values.dark.get("--look-alpha-float"), "0.92");
+	// text over white content seen through the material.
+	assert.equal(values.dark.get("--look-alpha-float"), "0.94");
+	assert.deepEqual(
+		[values.light.get("--look-wallpaper"), values.dark.get("--look-wallpaper")],
+		['url("./images/wallpaper-light.svg")', 'url("./images/wallpaper-dark.svg")'],
+		"a wallpaper per scheme",
+	);
+	for (const scheme of ["light", "dark"] as const) {
+		const file = /url\("\.\/images\/([^"]+)"\)/.exec(values[scheme].get("--look-wallpaper") ?? "")?.[1];
+		assert.ok(
+			file !== undefined && existsSync(new URL(`../images/${file}`, import.meta.url)),
+			`${scheme} wallpaper ships`,
+		);
+	}
 	assert.equal(values.root.get("--look-blur"), "24px");
 	// The surfaces are the materials: the chrome's alpha and the shared hue, never literals beside them.
 	assert.equal(
@@ -216,19 +235,21 @@ it("names only tokens that exist, so no declaration silently falls back to its i
 	assert.deepEqual([...used].filter((name) => !declared.has(name)).sort(), [], "every var() names a declared token");
 });
 
-it("gives every material an opaque fallback, twice, and leaves the shared row form alone", () => {
+it("gives every material an opaque fallback, twice, by re-valuing tokens only", () => {
 	// Comments stripped first: a comment before a rule would otherwise read as part of its selector.
 	const css = read("look.css").replace(/\/\*[\s\S]*?\*\//g, "");
 	assert.match(css, /:root \[data-frame\] > header\[data-title-bar\]:not\(\[data-top-bar="row"\]\) \{/);
-	const section = (from: string, to: string) => css.slice(css.indexOf(from), css.indexOf(to));
-	const materials = section("body::before", "@supports (corner-shape");
-	const selectorsOf = (text: string) =>
-		[...text.matchAll(/([^{}]+)\{[^{}]*background:[^{}]*\}/g)]
-			.flatMap((match) => (match[1] ?? "").split(","))
-			.map((selector) => selector.trim().replaceAll(/\s+/g, " "))
-			.filter((selector) => selector.startsWith(":root"))
-			.sort();
-	const withBackground = selectorsOf(materials);
+	assert.match(css, /:root \[data-frame\] > main \{\n\tbackground: var\(--look-material\);\n\tbox-shadow:/);
+	assert.doesNotMatch(
+		/:root \[data-frame\] > main \{[^}]*\}/.exec(css)?.[0] ?? "",
+		/backdrop-filter/,
+		"the window sheet carries no backdrop-filter, so fixed descendants stay viewport-positioned",
+	);
+	assert.match(
+		css,
+		/:root \[data-tour-frame\],\s*:root \[data-tour-away\] \{\n\tbackground-color: var\(--semantic-color-background-canvas\);/,
+		"onboarding and Away keep an opaque canvas under the transparent frame",
+	);
 	for (const [name, opening] of [
 		["reduced transparency", "@media (prefers-reduced-transparency: reduce) {"],
 		["no backdrop-filter", "@supports not (backdrop-filter: blur(1px)) {"],
@@ -237,27 +258,37 @@ it("gives every material an opaque fallback, twice, and leaves the shared row fo
 		assert.ok(start >= 0, `${name}: the block is there`);
 		const block = css.slice(start + opening.length, css.indexOf("\n}\n", start));
 		assert.ok(block.length > 0, `${name}: the block has a body`);
-		assert.deepEqual(
-			selectorsOf(block),
-			withBackground,
-			`${name}: every material with a background gets an opaque one`,
-		);
-		assert.match(block, /backdrop-filter: none;/, `${name}: nothing is blurred`);
-	}
-	// Reduced transparency also re-opaques the tokens Elanor paints on its own (keys, inputs, quotes), by scheme.
-	const reduced = css.slice(css.indexOf("@media (prefers-reduced-transparency: reduce) {"));
-	for (const key of ["surface", "fill-secondary", "fill-secondary-hover", "fill-secondary-active"]) {
+		// Every fallback re-values the same tokens on all four colour-scheme roots, so every surface built from them
+		// (sheet, title bar, rail, composer, floats, footer pills, meter, Elanor's own fills) goes solid at once.
 		assert.match(
-			reduced,
-			new RegExp(`--semantic-color-background-${key}: var\\(--look-[a-z-]+\\);`),
-			`${key} is opaque`,
+			block,
+			/:root:root,\s*:root:root\[data-color-scheme="light"\],\s*:root:root\[data-color-scheme="dark"\],\s*:root:root:not\(\[data-color-scheme\]\) \{/,
+			`${name}: all four scheme roots are covered`,
+		);
+		const expected: Record<string, string> = {
+			"--look-backdrop": "none",
+			"--look-material": "var(--look-material-opaque)",
+			"--look-material-float": "var(--look-material-float-opaque)",
+			"--look-rail-tint": "transparent",
+			"--look-chip": "var(--look-chip-opaque)",
+			"--look-chip-hover": "var(--look-chip-hover-opaque)",
+			"--look-field": "var(--look-field-opaque)",
+			"--look-field-hover": "var(--look-field-hover-opaque)",
+			"--look-track": "var(--look-track-opaque)",
+			"--semantic-color-background-surface": "var(--look-material-opaque)",
+			"--semantic-color-background-fill-secondary": "var(--look-fill-opaque)",
+			"--semantic-color-background-fill-secondary-hover": "var(--look-fill-hover-opaque)",
+			"--semantic-color-background-fill-secondary-active": "var(--look-fill-active-opaque)",
+		};
+		for (const [token, value] of Object.entries(expected)) {
+			assert.ok(block.includes(`${token}: ${value};`), `${name}: ${token} is ${value}`);
+		}
+		assert.doesNotMatch(
+			block,
+			/\[data-frame\]|\[class\*=|background:/,
+			`${name}: only tokens, no restated surface rules`,
 		);
 	}
-	assert.match(
-		reduced,
-		/:root:root\[data-color-scheme="dark"\],\s*:root:root:not\(\[data-color-scheme\]\) \{/,
-		"in both dark forms",
-	);
 });
 
 it("declares the dark tokens once, in two identical blocks", () => {

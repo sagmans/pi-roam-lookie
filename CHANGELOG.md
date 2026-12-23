@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.2.0]
+
+### Added
+
+- A bundled wallpaper per scheme (`images/wallpaper-light.svg` and
+  `images/wallpaper-dark.svg`), painted behind the page, blurred 28 px and
+  saturated 160 %.
+- A single 85 % glass sheet below the title bar over the blurred wallpaper;
+  the title bar and composer panel match it with a live blur, the rail adds a
+  faint tint, and floating surfaces rise to .94 with a medium radius.
+- The composer field as inset glass and the footer controls as one family of
+  30 px glass pills: model and thinking pickers, location icon, context meter,
+  cache hit rate and cost, centred and flush with the field's edges.
+
+### Changed
+
+- The context meter is a rounded bar, and the composer's action buttons are
+  round.
+- The composer footer keeps its narrow-composer hiding behaviour for the
+  cache figure and the context count.
+- The window sheet carries no `backdrop-filter` of its own, so fixed
+  descendants keep the viewport as their containing block; the onboarding tour
+  and the Away screen keep an opaque canvas.
+- Reduced transparency and missing `backdrop-filter` support now re-value
+  tokens only: opaque materials, no backdrop blur, and opaque chips, fields,
+  meter track and semantic fills.
+- The dark hovered footer chip is quieter so secondary text keeps AA, and the
+  contrast table covers footer chips and fields over white and canvas.
+- The dark context meter groove is near-black so the brand's fill, warning
+  and negative indicators keep 3:1 against it; the table checks those pairs.
+- All composer action buttons (including Elanor's tertiary IconButton send,
+  attach and chat controls) are pill-rounded, and the footer pills keep a
+  pressed state.
+
 ## [0.1.1]
 
 ### Changed

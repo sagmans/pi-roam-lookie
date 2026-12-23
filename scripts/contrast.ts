@@ -21,8 +21,11 @@ export type Scheme = "light" | "dark";
 /** Token name → raw value, as a stylesheet declares it (`var()` references unresolved). */
 export type Declarations = Record<string, string>;
 
-/** A pair the look is held to; `over` is the content composited beneath a translucent `bg` before the ratio. */
-export type Pair = { name: string; fg: string; bg: string; over?: string; min: number };
+/**
+ * A pair the look is held to; `over` is the content composited beneath a translucent `bg` before the ratio, and
+ * `under` lists further layers nearest-first (panel, sheet, backdrop) beneath `bg` for a stack of translucent glass.
+ */
+export type Pair = { name: string; fg: string; bg: string; over?: string; under?: readonly string[]; min: number };
 
 /** One pair's result: `fg` and `bg` as written (token names), the ratio, and whether it clears `min`. */
 export type Row = { name: string; scheme: Scheme; fg: string; bg: string; min: number; ratio: number; pass: boolean };
@@ -144,11 +147,27 @@ const TOKENS = {
 	surface: "--semantic-color-background-surface",
 	fill: "--semantic-color-background-fill-secondary",
 	float: "--look-material-float",
+	chip: "--look-chip",
+	chipHover: "--look-chip-hover",
+	field: "--look-field",
+	fieldHover: "--look-field-hover",
+	track: "--look-track",
+	wallpaperBase: "--look-wallpaper-base",
+	meterFill: "--semantic-color-background-fill-primary",
+	meterWarning: "--semantic-color-border-warning",
+	meterNegative: "--semantic-color-border-negative",
 	text: "--semantic-color-text-primary",
 	textSecondary: "--semantic-color-text-secondary",
 	link: "--semantic-color-text-link",
 	border: "--semantic-color-border-primary",
 } as const;
+
+/** The layers under a footer control: the composer panel on the window sheet, over a worst-case white backdrop. */
+const FOOTER_ON_WHITE = [TOKENS.surface, TOKENS.surface, "#fff"] as const;
+/** The same stack over the scheme's canvas, the other bound a translucent control can sit on. */
+const FOOTER_ON_CANVAS = [TOKENS.surface, TOKENS.surface, TOKENS.canvas] as const;
+/** The context meter's groove sits on its glass pill, on the composer panel, on the window sheet, over the wallpaper. */
+const METER_STACK = [TOKENS.chip, TOKENS.surface, TOKENS.surface, TOKENS.wallpaperBase] as const;
 
 /**
  * The pairs the look is held to. Text needs 4.5:1 (AA for body text); a border that alone carries meaning, 3:1.
@@ -181,6 +200,92 @@ export const PAIRS: readonly Pair[] = [
 	{ name: "link on surface over canvas", fg: TOKENS.link, bg: TOKENS.surface, over: TOKENS.canvas, min: 4.5 },
 	{ name: "border on canvas", fg: TOKENS.border, bg: TOKENS.canvas, min: 3 },
 	{ name: "border on surface over canvas", fg: TOKENS.border, bg: TOKENS.surface, over: TOKENS.canvas, min: 3 },
+	{ name: "text on chip over white", fg: TOKENS.text, bg: TOKENS.chip, under: FOOTER_ON_WHITE, min: 4.5 },
+	{
+		name: "secondary text on chip over white",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.chip,
+		under: FOOTER_ON_WHITE,
+		min: 4.5,
+	},
+	{ name: "text on chip over canvas", fg: TOKENS.text, bg: TOKENS.chip, under: FOOTER_ON_CANVAS, min: 4.5 },
+	{
+		name: "secondary text on chip over canvas",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.chip,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	{ name: "text on hovered chip over white", fg: TOKENS.text, bg: TOKENS.chipHover, under: FOOTER_ON_WHITE, min: 4.5 },
+	{
+		name: "secondary text on hovered chip over white",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.chipHover,
+		under: FOOTER_ON_WHITE,
+		min: 4.5,
+	},
+	{
+		name: "text on hovered chip over canvas",
+		fg: TOKENS.text,
+		bg: TOKENS.chipHover,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	{
+		name: "secondary text on hovered chip over canvas",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.chipHover,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	{ name: "text on field over white", fg: TOKENS.text, bg: TOKENS.field, under: FOOTER_ON_WHITE, min: 4.5 },
+	{
+		name: "secondary text on field over white",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.field,
+		under: FOOTER_ON_WHITE,
+		min: 4.5,
+	},
+	{
+		name: "text on hovered field over white",
+		fg: TOKENS.text,
+		bg: TOKENS.fieldHover,
+		under: FOOTER_ON_WHITE,
+		min: 4.5,
+	},
+	{
+		name: "secondary text on hovered field over white",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.fieldHover,
+		under: FOOTER_ON_WHITE,
+		min: 4.5,
+	},
+	{ name: "text on field over canvas", fg: TOKENS.text, bg: TOKENS.field, under: FOOTER_ON_CANVAS, min: 4.5 },
+	{
+		name: "secondary text on field over canvas",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.field,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	{
+		name: "text on hovered field over canvas",
+		fg: TOKENS.text,
+		bg: TOKENS.fieldHover,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	{
+		name: "secondary text on hovered field over canvas",
+		fg: TOKENS.textSecondary,
+		bg: TOKENS.fieldHover,
+		under: FOOTER_ON_CANVAS,
+		min: 4.5,
+	},
+	// WCAG 1.4.11: the meter's fill against its groove must be 3:1; on a narrow composer it is the only readout.
+	{ name: "context meter fill on track", fg: TOKENS.meterFill, bg: TOKENS.track, under: METER_STACK, min: 3 },
+	{ name: "context meter warning on track", fg: TOKENS.meterWarning, bg: TOKENS.track, under: METER_STACK, min: 3 },
+	{ name: "context meter negative on track", fg: TOKENS.meterNegative, bg: TOKENS.track, under: METER_STACK, min: 3 },
 ];
 
 /** A pair's colour: a token name is resolved through the maps, anything else is a literal colour. */
@@ -191,14 +296,27 @@ const colourOf = (name: string, maps: readonly Declarations[]) =>
 export function report(scheme: Scheme, maps: readonly Declarations[]): Row[] {
 	return PAIRS.map((pair) => {
 		const fg = colourOf(pair.fg, maps);
+		// Composite bottom-up: the farthest opaque layer first, then each translucent layer above it, then the
+		// pair's own background on top. `composite(top, under)` paints `top` over an opaque `under`.
 		let bg = colourOf(pair.bg, maps);
-		if (pair.over !== undefined) bg = composite(bg, colourOf(pair.over, maps));
+		const layers = [...(pair.over === undefined ? [] : [pair.over]), ...(pair.under ?? [])];
+		if (pair.over !== undefined) {
+			bg = composite(bg, colourOf(pair.over, maps));
+		} else if (pair.under !== undefined && pair.under.length > 0) {
+			const bottom = pair.under.at(-1) ?? pair.under[0] ?? "";
+			let stack = colourOf(bottom, maps);
+			for (let i = pair.under.length - 2; i >= 0; i--) {
+				const layer = pair.under[i] ?? "";
+				stack = composite(colourOf(layer, maps), stack);
+			}
+			bg = composite(bg, stack);
+		}
 		const ratio = contrast(fg, bg);
 		return {
 			name: pair.name,
 			scheme,
 			fg: pair.fg,
-			bg: pair.over === undefined ? pair.bg : `${pair.bg} over ${pair.over}`,
+			bg: layers.length === 0 ? pair.bg : `${pair.bg} over ${layers.join(" over ")}`,
 			min: pair.min,
 			ratio,
 			pass: ratio >= pair.min,

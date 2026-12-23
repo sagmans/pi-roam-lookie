@@ -5,7 +5,8 @@ user-facing source of truth for behavior and installation; keep it true when
 behavior changes.
 
 `sagmans.lookie` (package `sagmans-pi-roam-lookie`) restyles Pi Roam with
-glass chrome, OpenMono and roomier spacing without changing layout structure.
+a blurred wallpaper, an 85 % glass window sheet, OpenMono, roomier spacing
+and unified composer controls without changing layout structure.
 It supports Pi Roam `^1.10.0`, needs Node `>=26.15.1`, and is installed from
 GitHub; no npm package is published.
 
@@ -13,7 +14,8 @@ GitHub; no npm package is published.
 | --- | --- |
 | `plugin.ts` | Pi Roam plugin entry and name maker (`sagmans.lookie`). |
 | `web.tsx` | Web facet that imports `look.css` and draws nothing. |
-| `look.css` | Tokens, materials, selectors and fallbacks for the look. |
+| `look.css` | Tokens, materials, controls, selectors and fallbacks for the look. |
+| `images/` | The two hand-written SVG wallpapers, light and dark. |
 | `fonts/` | Generated OpenMono subsets, `OFL.txt` and provenance `README.md`. |
 | `scripts/contrast.ts` | WCAG contrast table and token math used by tests. |
 | `scripts/setup-hooks` | Enables the tracked Git hooks on a clone. |
